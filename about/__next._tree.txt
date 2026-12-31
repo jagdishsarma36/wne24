@@ -1,8 +1,8 @@
-:HL["/_next/static/chunks/1t-_wp_mvazly.css","style"]
+:HL["/_next/static/chunks/21emhtg2uv-uz.css","style"]
 :HL["/_next/static/media/5f77ed8559e37d64-s.p.2j22bd4n1tlhh.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
-:HL["/_next/static/media/7d5fb2925213f00b-s.p.1-g2xzjojkcw1.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
+:HL["/_next/static/media/660acf689794c992-s.p.2_mbdogr7ni8i.woff2","font",{"crossOrigin":"","type":"font/woff2"}]
 :HL["/assets/wne24-logo.svg","image"]
 :HL["/assets/wne24-logo-dark.svg","image"]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"about","h":64,"c":"$Q2"}]]
-0:{"b":"T81trK8dC6DxXu57reQbr","t":{"t":{"s":"","h":16,"c":"$Q1"}}}
+0:{"b":"G-rBnwInsvym2_1XXYFRn","t":{"t":{"s":"","h":16,"c":"$Q1"}}}

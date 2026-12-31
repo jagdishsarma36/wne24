@@ -17,8 +17,8 @@
  */
 
 const SITE_NAME = "WNE24";
-const SITE_FULL_NAME = "WNE24 – World News 24";
-const SITE_ALT_NAME = "World News 24";
+const SITE_FULL_NAME = "WNE24 – World News 24x7";
+const SITE_ALT_NAME = "World News 24x7";
 const SITE_TAGLINE = "Your World. Your News.";
 const SITE_DESCRIPTOR = "News • Information • Insights";
 
@@ -71,9 +71,9 @@ function resolveFooterCategories(categories) {
   };
 }
 const HOME_SEO = {
-  title: "WNE24 (World News 24) – Latest News, Updates & Insights",
+  title: "WNE24 (World News 24x7) – Latest News, Updates & Insights",
   description:
-    "WNE24 (World News 24) brings you the latest news, breaking updates and in-depth insights on India, world affairs, business, technology, health, lifestyle and education.",
+    "WNE24 (World News 24x7) brings you the latest news, breaking updates and in-depth insights on India, world affairs, business, technology, health, lifestyle and education.",
   h1: "News, Information & Insights That Matter",
 };
 
@@ -195,9 +195,73 @@ function cleanExcerpt(input, maxLength = 180) {
   return `${(lastSpace > 80 ? sliced.slice(0, lastSpace) : sliced).replace(/[.,;:—–-]+$/, "")}…`;
 }
 
+const ALLOWED_IFRAME_HOSTS = new Set([
+  "youtube.com",
+  "www.youtube.com",
+  "youtube-nocookie.com",
+  "www.youtube-nocookie.com",
+  "player.vimeo.com",
+  "open.spotify.com",
+  "platform.twitter.com",
+  "twitframe.com",
+  "instagram.com",
+  "www.instagram.com",
+  "facebook.com",
+  "www.facebook.com",
+  "google.com",
+  "www.google.com",
+  "maps.google.com",
+  "dailymotion.com",
+  "www.dailymotion.com",
+  "soundcloud.com",
+  "w.soundcloud.com",
+  "codepen.io",
+]);
+
+function isAllowedIframeSrc(rawSrc) {
+  if (!rawSrc) return false;
+  try {
+    const u = new URL(decodeEntities(rawSrc));
+    if (u.protocol !== "https:") return false;
+    return ALLOWED_IFRAME_HOSTS.has(u.hostname.toLowerCase());
+  } catch {
+    return false;
+  }
+}
+
+function getAttr(attrString, name) {
+  const re = new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, "i");
+  const m = attrString.match(re);
+  return m ? (m[1] ?? m[2] ?? m[3] ?? "") : "";
+}
+
 function sanitizeArticleHtml(rawHtml) {
   if (!rawHtml) return "";
   let html = String(rawHtml);
+
+  // Preserve safe HTTPS iframes (e.g. YouTube, Vimeo, Spotify, Maps, social embeds) via placeholders
+  const preservedIframes = [];
+  html = html.replace(/<iframe\b([^>]*)>[\s\S]*?<\/iframe>|<iframe\b([^>]*)\/>/gi, (_, attrs1, attrs2) => {
+    const attrs = attrs1 || attrs2 || "";
+    const src = getAttr(attrs, "src").trim();
+    if (!isAllowedIframeSrc(src)) return "";
+    const title = getAttr(attrs, "title") || "Embedded content";
+    const widthNum = parseFloat(getAttr(attrs, "width"));
+    const heightNum = parseFloat(getAttr(attrs, "height"));
+    const isVertical = Number.isFinite(widthNum) && Number.isFinite(heightNum) && widthNum > 0 && heightNum > widthNum;
+    const allow =
+      getAttr(attrs, "allow") ||
+      "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+    const ratioStyle =
+      Number.isFinite(widthNum) && Number.isFinite(heightNum) && widthNum > 0 && heightNum > 0
+        ? ` style="aspect-ratio:${widthNum} / ${heightNum}"`
+        : "";
+    const safeIframe = `<div class="article-embed${isVertical ? " is-vertical" : ""}"${ratioStyle}><iframe src="${escAttr(decodeEntities(src))}" title="${escAttr(decodeEntities(title))}" loading="lazy" allow="${escAttr(allow)}" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe></div>`;
+    const token = `__WNE24_IFRAME_${preservedIframes.length}__`;
+    preservedIframes.push(safeIframe);
+    return token;
+  });
+
   // Strip dangerous container elements completely
   html = html.replace(/<(script|style|iframe|object|embed|form|textarea|button|select|svg|math)[\s\S]*?<\/\1>/gi, "");
   html = html.replace(/<(script|style|iframe|object|embed|form|input|meta|link|base)\b[^>]*\/?>/gi, "");
@@ -212,6 +276,12 @@ function sanitizeArticleHtml(rawHtml) {
     if (/rel=/i.test(before + after)) return match;
     return `<a${before}href=${quote}${url}${quote}${after} target="_blank" rel="noopener noreferrer">`;
   });
+
+  // Restore safe responsive iframes
+  preservedIframes.forEach((snippet, idx) => {
+    html = html.replace(`__WNE24_IFRAME_${idx}__`, snippet);
+  });
+
   return html;
 }
 
@@ -682,17 +752,17 @@ function renderDocument({ shell, config, meta, activePath, categories, breakingS
     "@context": "https://schema.org",
     "@type": "NewsMediaOrganization",
     name: SITE_NAME,
-    alternateName: [SITE_ALT_NAME, "World News 24x7", SITE_FULL_NAME],
+    alternateName: [SITE_ALT_NAME, "World News 24", SITE_FULL_NAME],
     url: `${config.siteUrl}/`,
     logo: { "@type": "ImageObject", url: config.logoUrl },
     description:
-      "WNE24 (World News 24) is an independent digital news and information publisher covering India, world affairs, business, technology, health, lifestyle and education.",
+      "WNE24 (World News 24x7) is an independent digital news and information publisher covering India, world affairs, business, technology, health, lifestyle and education.",
   };
   const siteSchema = {
     "@context": "https://schema.org",
     "@type": "WebSite",
     name: SITE_NAME,
-    alternateName: [SITE_ALT_NAME, "World News 24x7", SITE_FULL_NAME],
+    alternateName: [SITE_ALT_NAME, "World News 24", SITE_FULL_NAME],
     url: `${config.siteUrl}/`,
     potentialAction: {
       "@type": "SearchAction",
@@ -800,7 +870,7 @@ ${allSchemas}
       <img src="/assets/wne24-logo.svg" alt="WNE24 — News, Information, Insights" class="brand-logo" width="200" height="53" />
       <span class="brand-descriptor">${SITE_DESCRIPTOR}</span>
     </a>
-    <div class="datebox">WORLD NEWS 24 • INDEPENDENT MEDIA<br /><strong>Stay informed. Stay ahead.</strong></div>
+    <div class="datebox">WORLD NEWS 24x7 • INDEPENDENT MEDIA<br /><strong>Stay informed. Stay ahead.</strong></div>
   </div>
 </header>
 <nav class="nav" aria-label="Primary navigation">
@@ -828,7 +898,7 @@ ${breakingHtml}
     <div class="footergrid">
       <div>
         <a href="/" aria-label="WNE24 Home"><img src="/assets/wne24-logo-dark.svg" alt="WNE24" class="footer-logo" width="170" height="45" /></a>
-        <p><strong>WNE24 (World News 24)</strong> is a digital news and information publisher bringing together verified reporting, clear explainers, and insights on world affairs, technology, health, lifestyle, and business.</p>
+        <p><strong>WNE24 (World News 24x7)</strong> is a digital news and information publisher bringing together verified reporting, clear explainers, and insights on world affairs, technology, health, lifestyle, and business.</p>
         <div class="footer-tagline">${SITE_TAGLINE}</div>
       </div>
       <div class="footer-col">
@@ -847,7 +917,7 @@ ${breakingHtml}
       </div>
     </div>
     <div class="copyright">
-      <span>© ${year} WNE24 (World News 24). All rights reserved.</span>
+      <span>© ${year} WNE24 (World News 24x7). All rights reserved.</span>
       <span>News • Information • Insights</span>
     </div>
   </div>
