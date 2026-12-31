@@ -17,6 +17,8 @@
  */
 
 const SITE_NAME = "WNE24";
+const SITE_FULL_NAME = "WNE24 – World News 24";
+const SITE_ALT_NAME = "World News 24";
 const SITE_TAGLINE = "Your World. Your News.";
 const SITE_DESCRIPTOR = "News • Information • Insights";
 
@@ -69,9 +71,9 @@ function resolveFooterCategories(categories) {
   };
 }
 const HOME_SEO = {
-  title: "WNE24 – Latest News, Updates & Insights",
+  title: "WNE24 (World News 24) – Latest News, Updates & Insights",
   description:
-    "Get the latest news, breaking updates and in-depth insights on India, world affairs, business, technology, education and more on WNE24.",
+    "WNE24 (World News 24) brings you the latest news, breaking updates and in-depth insights on India, world affairs, business, technology, health, lifestyle and education.",
   h1: "News, Information & Insights That Matter",
 };
 
@@ -680,15 +682,17 @@ function renderDocument({ shell, config, meta, activePath, categories, breakingS
     "@context": "https://schema.org",
     "@type": "NewsMediaOrganization",
     name: SITE_NAME,
+    alternateName: [SITE_ALT_NAME, SITE_FULL_NAME],
     url: `${config.siteUrl}/`,
     logo: { "@type": "ImageObject", url: config.logoUrl },
     description:
-      "WNE24 is a digital news and information publisher covering India, world affairs, business, technology, education and more.",
+      "WNE24 (World News 24) is an independent digital news and information publisher covering India, world affairs, business, technology, health, lifestyle and education.",
   };
   const siteSchema = {
     "@context": "https://schema.org",
     "@type": "WebSite",
     name: SITE_NAME,
+    alternateName: [SITE_ALT_NAME, SITE_FULL_NAME],
     url: `${config.siteUrl}/`,
     potentialAction: {
       "@type": "SearchAction",
@@ -790,7 +794,7 @@ ${allSchemas}
       <img src="/assets/wne24-logo.svg" alt="WNE24 — News, Information, Insights" class="brand-logo" width="200" height="53" />
       <span class="brand-descriptor">${SITE_DESCRIPTOR}</span>
     </a>
-    <div class="datebox">INDEPENDENT DIGITAL MEDIA<br /><strong>Stay informed. Stay ahead.</strong></div>
+    <div class="datebox">WORLD NEWS 24 • INDEPENDENT MEDIA<br /><strong>Stay informed. Stay ahead.</strong></div>
   </div>
 </header>
 <nav class="nav" aria-label="Primary navigation">
@@ -818,7 +822,7 @@ ${breakingHtml}
     <div class="footergrid">
       <div>
         <a href="/" aria-label="WNE24 Home"><img src="/assets/wne24-logo-dark.svg" alt="WNE24" class="footer-logo" width="170" height="45" /></a>
-        <p>WNE24 is a digital news and information publisher bringing together verified reporting, clear explainers, and insights on technology, world affairs, business, and everyday life.</p>
+        <p><strong>WNE24 (World News 24)</strong> is a digital news and information publisher bringing together verified reporting, clear explainers, and insights on world affairs, technology, health, lifestyle, and business.</p>
         <div class="footer-tagline">${SITE_TAGLINE}</div>
       </div>
       <div class="footer-col">
@@ -837,7 +841,7 @@ ${breakingHtml}
       </div>
     </div>
     <div class="copyright">
-      <span>© ${year} WNE24. All rights reserved.</span>
+      <span>© ${year} WNE24 (World News 24). All rights reserved.</span>
       <span>News • Information • Insights</span>
     </div>
   </div>
