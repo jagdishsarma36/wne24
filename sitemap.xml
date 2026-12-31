@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 <url>
 <loc>https://wne24.com/</loc>
-<lastmod>2026-12-31T08:21:38.000Z</lastmod>
+<lastmod>2026-12-31T08:50:00.000Z</lastmod>
 <changefreq>hourly</changefreq>
 <priority>1</priority>
 </url>
@@ -82,13 +82,19 @@
 <priority>0.5</priority>
 </url>
 <url>
-<loc>https://wne24.com/news/beyond-dry-january-social-life-without-alcohol-29.html</loc>
+<loc>https://wne24.com/lifestyle/the-2027-reset-build-better-everyday-habits-32.html</loc>
+<lastmod>2026-12-31T08:49:59.000Z</lastmod>
+<changefreq>weekly</changefreq>
+<priority>0.9</priority>
+</url>
+<url>
+<loc>https://wne24.com/lifestyle/beyond-dry-january-social-life-without-alcohol-29.html</loc>
 <lastmod>2026-12-31T08:21:37.000Z</lastmod>
 <changefreq>weekly</changefreq>
 <priority>0.9</priority>
 </url>
 <url>
-<loc>https://wne24.com/news/how-ai-changed-everyday-life-2026-10.html</loc>
+<loc>https://wne24.com/ai/how-ai-changed-everyday-life-2026-10.html</loc>
 <lastmod>2026-12-30T20:54:57.000Z</lastmod>
 <changefreq>weekly</changefreq>
 <priority>0.9</priority>

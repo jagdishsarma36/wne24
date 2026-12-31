@@ -388,6 +388,7 @@ function summarizePost(post, catMap, detail) {
     tags: detail?.tags || [],
     authorName: getAuthorDisplayName(detail?.author?.name),
     modified: detail?.modified,
+    readingMinutes: estimateReadingTime(detail?.content || post.excerpt),
   };
 }
 
@@ -550,14 +551,20 @@ const INTERACTIVE_SCRIPT = `<script>
 })();
 </script>`;
 
-function renderSidebar(posts, categories, tags, heading = "Most read") {
+function renderSidebar(posts, categories, tags, heading = "Most read", stats = null) {
   const trendHtml = posts.length
     ? `<div class="sidebarbox"><h3>${escHtml(heading)}</h3>${posts
         .map(
           (p, i) =>
-            `<a href="${escAttr(p.localPath)}" class="trend"><b>${String(i + 1).padStart(2, "0")}</b><span>${escHtml(p.title)}</span></a>`,
+            `<a href="${escAttr(p.localPath)}" class="trend"><b>${String(i + 1).padStart(2, "0")}</b><div class="trend-copy"><span class="trend-title">${escHtml(p.title)}</span><span class="trend-meta">${escHtml(p.categoryName)} · ${p.readingMinutes || 1} min read</span></div></a>`,
         )
         .join("")}</div>`
+    : "";
+
+  const snapshotHtml = stats
+    ? `<div class="sidebarbox snapshot-box"><h3>Coverage snapshot</h3><div class="stats-grid"><div class="stat-item"><strong>${stats.totalPosts}</strong><span>Stories</span></div><div class="stat-item"><strong>${categories.length}</strong><span>Desks</span></div><div class="stat-item"><strong>${tags.length}</strong><span>Topics</span></div></div>${
+        stats.updatedAt ? `<div class="meta" style="margin-top:10px">Updated ${escHtml(formatDateTime(stats.updatedAt))}</div>` : ""
+      }</div>`
     : "";
 
   const visibleCats = categories.slice(0, MENU_CONFIG.maxSidebarCategories);
@@ -595,35 +602,49 @@ function renderSidebar(posts, categories, tags, heading = "Most read") {
     </div>
   </div>`;
 
-  return `<aside>${trendHtml}${catHtml}${tagHtml}${newsletterHtml}</aside>`;
+  return `<aside>${trendHtml}${snapshotHtml}${catHtml}${tagHtml}${newsletterHtml}</aside>`;
 }
 
 function renderStoryListItem(post) {
-  const excerpt = cleanExcerpt(post.seo_description || post.excerpt, 165);
+  const excerpt = cleanExcerpt(post.seo_description || post.excerpt, 175);
   const dateLabel = formatDate(post.date);
+  const tagsHtml =
+    post.tags && post.tags.length
+      ? `<div class="story-tags-inline">${post.tags
+          .slice(0, 3)
+          .map((t) => `<a href="/tag/${escAttr(t.slug)}" class="tag-mini">#${escHtml(t.name)}</a>`)
+          .join("")}</div>`
+      : "";
   return `<article class="liststory">
     <a href="${escAttr(post.localPath)}" class="liststory-thumb" aria-label="${escAttr(post.title)}">
       <img src="${escAttr(post.featured_image || "/assets/wne24-og-image.jpg")}" alt="${escAttr(post.title)}" loading="lazy" />
     </a>
     <div>
-      <a href="/category/${escAttr(post.categorySlug)}" class="kicker">${escHtml(post.categoryName)}</a>
+      <div class="story-meta-top">
+        <a href="/category/${escAttr(post.categorySlug)}" class="kicker">${escHtml(post.categoryName)}</a>
+        <span class="read-pill">${post.readingMinutes || 1} min read</span>
+      </div>
       <h3><a href="${escAttr(post.localPath)}">${escHtml(post.title)}</a></h3>
       ${excerpt ? `<p>${escHtml(excerpt)}</p>` : ""}
       <div class="meta">${escHtml(post.authorName)}${dateLabel ? ` · ${escHtml(dateLabel)}` : ""}</div>
+      ${tagsHtml}
     </div>
   </article>`;
 }
 
 function renderStoryCard(post) {
-  const excerpt = cleanExcerpt(post.seo_description || post.excerpt, 115);
+  const excerpt = cleanExcerpt(post.seo_description || post.excerpt, 125);
   const dateLabel = formatDate(post.date);
   return `<a href="${escAttr(post.localPath)}" class="story-card">
     <img src="${escAttr(post.featured_image || "/assets/wne24-og-image.jpg")}" alt="${escAttr(post.title)}" class="story-card-img" loading="lazy" />
     <div class="story-card-body">
-      <span class="kicker">${escHtml(post.categoryName)}</span>
+      <div class="story-meta-top">
+        <span class="kicker">${escHtml(post.categoryName)}</span>
+        <span class="read-pill">${post.readingMinutes || 1} min read</span>
+      </div>
       <h3>${escHtml(post.title)}</h3>
       ${excerpt ? `<p>${escHtml(excerpt)}</p>` : ""}
-      ${dateLabel ? `<div class="meta">${escHtml(dateLabel)}</div>` : ""}
+      <div class="meta">${escHtml(post.authorName)}${dateLabel ? ` · ${escHtml(dateLabel)}` : ""}</div>
     </div>
   </a>`;
 }
@@ -653,7 +674,7 @@ function renderBreadcrumbs(items, currentUrl, siteUrl) {
   return `${jsonLdScript(schema)}<nav class="breadcrumbs" aria-label="Breadcrumb">${trail}</nav>`;
 }
 
-function renderDocument({ shell, config, meta, activePath, categories, breakingStory, mainHtml, extraSchemas = [] }) {
+function renderDocument({ shell, config, meta, activePath, categories, breakingStories = [], mainHtml, extraSchemas = [] }) {
   const year = new Date().getUTCFullYear();
   const orgSchema = {
     "@context": "https://schema.org",
@@ -700,8 +721,16 @@ function renderDocument({ shell, config, meta, activePath, categories, breakingS
       }<a href="/category" class="nav-more-all">Browse all categories (${categories.length}) →</a></div></div>`
     : "";
 
-  const breakingHtml = breakingStory
-    ? `<div class="breaking" role="region" aria-label="Latest update"><div class="wrap"><span class="breaking-label">Latest</span><a href="${escAttr(breakingStory.localPath)}" class="breaking-ticker">${escHtml(breakingStory.title)}</a></div></div>`
+  const tickerItems = (Array.isArray(breakingStories) ? breakingStories : []).slice(0, 3);
+  const tickerGroup = (hidden) =>
+    `<div class="ticker-group"${hidden ? ' aria-hidden="true"' : ""}>${tickerItems
+      .map(
+        (s) =>
+          `<span class="ticker-item"><span class="ticker-cat">${escHtml(s.categoryName || "News")}</span><a href="${escAttr(s.localPath)}" class="breaking-ticker"${hidden ? ' tabindex="-1"' : ""}>${escHtml(s.title)}</a><span class="ticker-dot" aria-hidden="true">•</span></span>`,
+      )
+      .join("")}</div>`;
+  const breakingHtml = tickerItems.length
+    ? `<div class="breaking" role="region" aria-label="Latest updates"><div class="wrap"><span class="breaking-label">Latest</span><div class="ticker-viewport"><div class="ticker-track">${tickerGroup(false)}${tickerGroup(true)}</div></div></div></div>`
     : "";
 
   const articleMetaTags =
@@ -959,7 +988,7 @@ async function handleArticle(env, requestUrl, config, pathname, postId) {
     config,
     activePath: localPath,
     categories: latestData.categories,
-    breakingStory: latestData.posts[0],
+    breakingStories: latestData.posts.slice(0, 3),
     extraSchemas: [articleSchema],
     meta: {
       title: seoTitle,
@@ -1000,63 +1029,64 @@ async function handleHome(env, requestUrl, config) {
   const categories = latestData.categories;
   const hero = posts[0];
   const sideLeads = posts.slice(1, 4);
-  const feedPosts = posts.slice(4, 14);
-  const explorePosts = posts.slice(14, 17);
+  const highlightCards = posts.slice(0, 3);
   const hasMultiple = posts.length > 1;
+  const totalPosts = latestData.count || posts.length;
+
+  const categoryCounts = new Map();
+  for (const post of posts) {
+    const slugs = new Set([
+      post.categorySlug.toLowerCase(),
+      ...post.categories.map((c) => String(c.slug).toLowerCase()),
+    ]);
+    for (const slug of slugs) {
+      categoryCounts.set(slug, (categoryCounts.get(slug) || 0) + 1);
+    }
+  }
 
   const heroSection = hero
-    ? `<section class="hero-grid" aria-label="Featured story">
+    ? `<section class="hero-grid" aria-label="Featured stories">
         <a href="${escAttr(hero.localPath)}" class="hero">
           <img src="${escAttr(hero.featured_image || "/assets/wne24-og-image.jpg")}" alt="${escAttr(hero.title)}" class="hero-img" />
           <div class="hero-copy">
-            <span class="kicker">Top story · ${escHtml(hero.categoryName)}</span>
+            <div class="hero-badges">
+              <span class="kicker">Top story · ${escHtml(hero.categoryName)}</span>
+              <span class="hero-read-badge">${hero.readingMinutes || 1} min read</span>
+            </div>
             <h1 class="hero-title">${escHtml(hero.title)}</h1>
-            <p class="hero-excerpt">${escHtml(cleanExcerpt(hero.seo_description || hero.excerpt, 170))}</p>
+            <p class="hero-excerpt">${escHtml(cleanExcerpt(hero.seo_description || hero.excerpt, 180))}</p>
             <div class="meta">By ${escHtml(hero.authorName)}${formatDate(hero.date) ? `  •  ${escHtml(formatDate(hero.date))}` : ""}</div>
           </div>
         </a>
         <div class="hero-side">
-          ${
-            sideLeads.length
-              ? sideLeads
-                  .map(
-                    (p) => `<a href="${escAttr(p.localPath)}" class="sidelead">
-                  <img src="${escAttr(p.featured_image || "/assets/wne24-og-image.jpg")}" alt="${escAttr(p.title)}" />
-                  <div><span class="kicker">${escHtml(p.categoryName)}</span><h3>${escHtml(p.title)}</h3><div class="meta">${escHtml(formatDate(p.date))}</div></div>
-                </a>`,
-                  )
-                  .join("")
-              : `<div class="sidebarbox" style="margin-bottom:0;height:100%;display:flex;flex-direction:column;justify-content:space-between">
-                  <div><h3>Explore WNE24</h3>${categories
-                    .slice(0, MENU_CONFIG.maxHeaderItems)
-                    .map(
-                      (c, i) =>
-                        `<a href="/category/${escAttr(c.slug)}" class="trend"><b>${String(i + 1).padStart(2, "0")}</b><span>${escHtml(c.name)}</span></a>`,
-                    )
-                    .join("")}${
-                    categories.length > MENU_CONFIG.maxHeaderItems
-                      ? `<a href="/category" class="sidebar-view-all">View all categories (${categories.length}) →</a>`
-                      : ""
-                  }</div>
-                  ${
-                    tags.length
-                      ? `<div style="margin-top:18px"><div class="kicker" style="margin-bottom:8px">Trending topics</div><div class="chip-list">${tags
-                          .slice(0, 10)
-                          .map((t) => `<a href="/tag/${escAttr(t.slug)}" class="chip">#${escHtml(t.name)}</a>`)
-                          .join("")}</div></div>`
-                      : ""
-                  }
-                </div>`
-          }
+          ${sideLeads
+            .map(
+              (p) => `<a href="${escAttr(p.localPath)}" class="sidelead">
+                <img src="${escAttr(p.featured_image || "/assets/wne24-og-image.jpg")}" alt="${escAttr(p.title)}" />
+                <div><span class="kicker">${escHtml(p.categoryName)}</span><h3>${escHtml(p.title)}</h3><div class="meta">${escHtml(formatDate(p.date))} · ${p.readingMinutes || 1} min read</div></div>
+              </a>`,
+            )
+            .join("")}
+          <div class="hero-snapshot">
+            <div class="hero-snapshot-title">At a glance</div>
+            <div class="stats-grid compact">
+              <div class="stat-item"><strong>${totalPosts}</strong><span>Stories</span></div>
+              <div class="stat-item"><strong>${categories.length}</strong><span>Desks</span></div>
+              <div class="stat-item"><strong>${tags.length}</strong><span>Topics</span></div>
+            </div>
+            <a href="/search" class="hero-snapshot-link">Search all coverage →</a>
+          </div>
         </div>
       </section>`
     : `<section class="empty-state"><h1>${HOME_SEO.h1}</h1><p>Fresh stories are being published. Please check back shortly.</p></section>`;
 
-  const feedList = feedPosts.length
-    ? feedPosts.map(renderStoryListItem).join("")
-    : posts.length
-      ? (hasMultiple ? posts.slice(1) : posts).map(renderStoryListItem).join("")
-      : `<div class="empty-state"><h3>No stories yet</h3><p>Articles published to the WNE24 feed will appear here automatically.</p></div>`;
+  const highlightsHtml = highlightCards.length
+    ? `<section class="highlights-section" aria-label="Featured highlights"><div class="sectionhead"><h2>Editor's picks</h2><a href="/search">View all stories →</a></div><div class="cards">${highlightCards.map(renderStoryCard).join("")}</div></section>`
+    : "";
+
+  const feedList = posts.length
+    ? posts.slice(0, 12).map(renderStoryListItem).join("")
+    : `<div class="empty-state"><h3>No stories yet</h3><p>Articles published to the WNE24 feed will appear here automatically.</p></div>`;
 
   const desksHtml = categories.length
     ? `<div style="margin-top:40px">
@@ -1067,28 +1097,31 @@ async function handleHome(env, requestUrl, config) {
           .slice(0, 6)
           .map((c) => {
             const m = getCategorySeo(c);
-            return `<a href="/category/${escAttr(c.slug)}" class="desk-card"><div><span class="kicker">Section</span><h3>${escHtml(c.name)}</h3><p>${escHtml(m.description)}</p></div><span class="desk-card-cta">Read ${escHtml(c.name)} →</span></a>`;
+            const count = categoryCounts.get(String(c.slug).toLowerCase()) || 0;
+            const badge = count > 0 ? `${count} ${count === 1 ? "story" : "stories"}` : "Upcoming";
+            return `<a href="/category/${escAttr(c.slug)}" class="desk-card"><div><div class="desk-card-top"><span class="kicker">Section</span><span class="desk-count">${badge}</span></div><h3>${escHtml(c.name)}</h3><p>${escHtml(m.description)}</p></div><span class="desk-card-cta">Read ${escHtml(c.name)} →</span></a>`;
           })
           .join("")}</div>
       </div>`
     : "";
 
-  const moreHtml = explorePosts.length
-    ? `<section style="margin-top:42px"><div class="sectionhead"><h2>More from WNE24</h2><a href="/search">View all →</a></div><div class="cards">${explorePosts.map(renderStoryCard).join("")}</div></section>`
-    : "";
-
   const mainHtml = `<div class="wrap">
-    <div class="sectionhead"><h2>Top stories</h2><a href="${escAttr(categories[0] ? `/category/${categories[0].slug}` : "/search")}">Explore coverage →</a></div>
+    <div class="sectionhead"><h2>Top stories</h2><span class="meta">${
+      latestData.updated_at ? `UPDATED ${escHtml(formatDateTime(latestData.updated_at).toUpperCase())}` : "LIVE COVERAGE"
+    }</span></div>
     ${heroSection}
+    ${highlightsHtml}
     <div class="content-grid">
       <section>
         <div class="sectionhead"><h2>${hasMultiple ? "Latest news" : "In focus"}</h2><a href="/search">Browse archive →</a></div>
         ${feedList}
         ${desksHtml}
       </section>
-      ${renderSidebar(posts.slice(0, 5), categories, tags, hasMultiple ? "Most read" : "Featured")}
+      ${renderSidebar(posts.slice(0, 5), categories, tags, hasMultiple ? "Most read" : "Featured", {
+        totalPosts,
+        updatedAt: latestData.updated_at,
+      })}
     </div>
-    ${moreHtml}
   </div>`;
 
   const html = renderDocument({
@@ -1096,7 +1129,7 @@ async function handleHome(env, requestUrl, config) {
     config,
     activePath: "/",
     categories,
-    breakingStory: hero,
+    breakingStories: posts.slice(0, 3),
     meta: {
       title: HOME_SEO.title,
       description: HOME_SEO.description,
@@ -1150,7 +1183,7 @@ async function handleCategory(env, requestUrl, config, slug) {
     config,
     activePath: `/category/${category.slug}`,
     categories: latestData.categories,
-    breakingStory: latestData.posts[0],
+    breakingStories: latestData.posts.slice(0, 3),
     meta: { title: seo.title, description: seo.description, canonical, ogType: "website" },
     mainHtml,
   });
@@ -1195,7 +1228,7 @@ async function handleTag(env, requestUrl, config, slug) {
     config,
     activePath: `/tag/${tag.slug}`,
     categories: latestData.categories,
-    breakingStory: latestData.posts[0],
+    breakingStories: latestData.posts.slice(0, 3),
     meta: { title: seo.title, description: seo.description, canonical, ogType: "website" },
     mainHtml,
   });
@@ -1257,7 +1290,7 @@ async function handleSearch(env, requestUrl, config, query) {
     config,
     activePath: "/search",
     categories: latestData.categories,
-    breakingStory: latestData.posts[0],
+    breakingStories: latestData.posts.slice(0, 3),
     meta: {
       title: `Search | ${SITE_NAME}`,
       description: "Search news, explainers, and insights published on WNE24.",
@@ -1272,26 +1305,25 @@ async function handleSearch(env, requestUrl, config, query) {
 }
 
 async function handleSitemap(env, requestUrl, config) {
-  const [latest, categories, tags] = await Promise.all([
-    getLatest(config.cdnBase),
-    getCategories(config.cdnBase),
+  const [latestData, tags] = await Promise.all([
+    getEnrichedLatest(config.cdnBase, 50),
     getTags(config.cdnBase),
   ]);
 
-  if (!latest.posts.length && !categories.length) {
+  if (!latestData.posts.length && !latestData.categories.length) {
     return fetchAssetFollow(env, requestUrl, "/sitemap.xml");
   }
 
   const urls = [
-    { loc: `${config.siteUrl}/`, lastmod: latest.updated_at, changefreq: "hourly", priority: "1.0" },
+    { loc: `${config.siteUrl}/`, lastmod: latestData.updated_at, changefreq: "hourly", priority: "1.0" },
     { loc: `${config.siteUrl}/about`, changefreq: "monthly", priority: "0.4" },
     { loc: `${config.siteUrl}/contact`, changefreq: "monthly", priority: "0.4" },
     { loc: `${config.siteUrl}/editorial-policy`, changefreq: "monthly", priority: "0.3" },
     { loc: `${config.siteUrl}/privacy-policy`, changefreq: "monthly", priority: "0.3" },
-    ...categories.map((c) => ({ loc: `${config.siteUrl}/category/${c.slug}`, changefreq: "daily", priority: "0.8" })),
+    ...latestData.categories.map((c) => ({ loc: `${config.siteUrl}/category/${c.slug}`, changefreq: "daily", priority: "0.8" })),
     ...tags.map((t) => ({ loc: `${config.siteUrl}/tag/${t.slug}`, changefreq: "weekly", priority: "0.5" })),
-    ...latest.posts.map((p) => ({
-      loc: `${config.siteUrl}${toLocalPostPath(p.url, p.slug)}`,
+    ...latestData.posts.map((p) => ({
+      loc: `${config.siteUrl}${p.localPath}`,
       lastmod: p.date,
       changefreq: "weekly",
       priority: "0.9",
