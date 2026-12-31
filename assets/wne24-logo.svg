@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 190" role="img" aria-labelledby="title">
+<title id="title">WNE24 — News, Information, Insights</title>
+<rect width="720" height="190" fill="none"/>
+<path d="M190 35 C280 -12 390 2 448 32" fill="none" stroke="#E31E24" stroke-width="12" stroke-linecap="round"/>
+<text x="24" y="132" font-family="Arial, Helvetica, sans-serif" font-size="132" font-weight="900" font-style="italic" letter-spacing="-9" fill="#111827">WNE</text>
+<path d="M440 40 L692 40 L665 148 L414 148 Z" fill="#E31E24"/>
+<text x="444" y="132" font-family="Arial, Helvetica, sans-serif" font-size="120" font-weight="900" font-style="italic" letter-spacing="-7" fill="#FFFFFF">24</text>
+<path d="M215 153 C280 178 360 168 420 143" fill="none" stroke="#E31E24" stroke-width="8" stroke-linecap="round"/>
+</svg>

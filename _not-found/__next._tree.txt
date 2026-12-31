@@ -1,0 +1,6 @@
+:HL["/_next/static/chunks/05bgz-7z0c_vt.css","style"]
+:HL["/assets/wne24-logo.svg","image"]
+:HL["/assets/wne24-logo-dark.svg","image"]
+2:[["children",{"s":"__PAGE__","h":160}]]
+1:[["children",{"s":"/_not-found","h":96,"c":"$Q2"}]]
+0:{"b":"mxjeReG4jj3380SZgqCLV","t":{"t":{"s":"","h":80,"c":"$Q1"}}}
