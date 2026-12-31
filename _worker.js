@@ -19,6 +19,55 @@
 const SITE_NAME = "WNE24";
 const SITE_TAGLINE = "Your World. Your News.";
 const SITE_DESCRIPTOR = "News • Information • Insights";
+
+/**
+ * Navigation menu config:
+ *  - mode: "dynamic" -> shows up to maxHeaderItems from categories.json (+ "More ▾" dropdown)
+ *  - mode: "static"  -> shows ONLY staticCategories below (safe even with 100+ CMS categories)
+ */
+const MENU_CONFIG = {
+  mode: "dynamic",
+  maxHeaderItems: 7,
+  maxFooterItems: 6,
+  maxSidebarCategories: 12,
+  maxSidebarTags: 15,
+  staticCategories: [
+    { name: "World", slug: "world" },
+    { name: "AI", slug: "ai" },
+    { name: "Technology", slug: "technology" },
+    { name: "Business", slug: "business" },
+    { name: "Education", slug: "education" },
+    { name: "Lifestyle", slug: "lifestyle" },
+  ],
+};
+
+function resolveHeaderMenu(categories) {
+  if (MENU_CONFIG.mode === "static") {
+    return {
+      primary: MENU_CONFIG.staticCategories.slice(0, MENU_CONFIG.maxHeaderItems),
+      overflow: [],
+      hasMore: categories.length > MENU_CONFIG.staticCategories.length,
+    };
+  }
+  return {
+    primary: categories.slice(0, MENU_CONFIG.maxHeaderItems),
+    overflow: categories.slice(MENU_CONFIG.maxHeaderItems, MENU_CONFIG.maxHeaderItems + 24),
+    hasMore: categories.length > MENU_CONFIG.maxHeaderItems,
+  };
+}
+
+function resolveFooterCategories(categories) {
+  if (MENU_CONFIG.mode === "static") {
+    return {
+      items: MENU_CONFIG.staticCategories.slice(0, MENU_CONFIG.maxFooterItems),
+      hasMore: categories.length > MENU_CONFIG.maxFooterItems,
+    };
+  }
+  return {
+    items: categories.slice(0, MENU_CONFIG.maxFooterItems),
+    hasMore: categories.length > MENU_CONFIG.maxFooterItems,
+  };
+}
 const HOME_SEO = {
   title: "WNE24 – Latest News, Updates & Insights",
   description:
@@ -393,29 +442,101 @@ const INTERACTIVE_SCRIPT = `<script>
 (function(){
   var btn = document.getElementById('wne-search-toggle');
   var drawer = document.getElementById('wne-search-drawer');
+  var moreBtn = document.getElementById('wne-more-toggle');
+  var moreDrawer = document.getElementById('wne-more-drawer');
+
   if (btn && drawer) {
     btn.addEventListener('click', function(){
       var open = drawer.style.display !== 'none';
       drawer.style.display = open ? 'none' : 'block';
       btn.setAttribute('aria-expanded', String(!open));
+      if (moreDrawer) { moreDrawer.style.display = 'none'; }
+      if (moreBtn) { moreBtn.setAttribute('aria-expanded', 'false'); moreBtn.classList.remove('active'); }
       if (!open) { var inp = document.getElementById('header-search'); if (inp) inp.focus(); }
     });
   }
+
+  if (moreBtn && moreDrawer) {
+    moreBtn.addEventListener('click', function(e){
+      e.stopPropagation();
+      var open = moreDrawer.style.display !== 'none';
+      moreDrawer.style.display = open ? 'none' : 'block';
+      moreBtn.setAttribute('aria-expanded', String(!open));
+      moreBtn.classList.toggle('active', !open);
+      if (drawer) { drawer.style.display = 'none'; }
+      if (btn) { btn.setAttribute('aria-expanded', 'false'); }
+    });
+    document.addEventListener('click', function(e){
+      if (!moreDrawer.contains(e.target) && e.target !== moreBtn) {
+        moreDrawer.style.display = 'none';
+        moreBtn.setAttribute('aria-expanded', 'false');
+        moreBtn.classList.remove('active');
+      }
+    });
+  }
+
+  function copyText(text, onDone){
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(onDone).catch(function(){ fallbackCopy(text, onDone); });
+    } else {
+      fallbackCopy(text, onDone);
+    }
+  }
+  function fallbackCopy(text, onDone){
+    var t = document.createElement('textarea');
+    t.value = text;
+    t.setAttribute('readonly', '');
+    t.style.position = 'fixed';
+    t.style.opacity = '0';
+    document.body.appendChild(t);
+    t.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(t);
+    onDone();
+  }
+
   var copyBtn = document.getElementById('wne-copy-link');
   if (copyBtn) {
     copyBtn.addEventListener('click', function(){
       var u = copyBtn.getAttribute('data-url') || window.location.href;
-      var done = function(){
+      copyText(u, function(){
         var label = copyBtn.querySelector('span');
-        if (label) { label.textContent = 'Copied'; setTimeout(function(){ label.textContent = 'Copy'; }, 2000); }
-      };
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(u).then(done).catch(done);
+        copyBtn.classList.add('is-copied');
+        if (label) { label.textContent = 'Copied!'; }
+        setTimeout(function(){
+          copyBtn.classList.remove('is-copied');
+          if (label) { label.textContent = 'Copy'; }
+        }, 2000);
+      });
+    });
+  }
+
+  var shareBtn = document.getElementById('wne-native-share');
+  if (shareBtn) {
+    shareBtn.addEventListener('click', function(){
+      var u = shareBtn.getAttribute('data-url') || window.location.href;
+      var title = shareBtn.getAttribute('data-title') || document.title;
+      if (navigator.share) {
+        navigator.share({ title: title, text: title, url: u }).catch(function(err){
+          if (err && err.name === 'AbortError') return;
+          copyText(u, function(){
+            if (copyBtn) copyBtn.click();
+          });
+        });
       } else {
-        var t = document.createElement('input'); t.value = u; document.body.appendChild(t); t.select(); document.execCommand('copy'); document.body.removeChild(t); done();
+        copyText(u, function(){
+          var label = copyBtn && copyBtn.querySelector('span');
+          if (copyBtn) copyBtn.classList.add('is-copied');
+          if (label) label.textContent = 'Copied!';
+          setTimeout(function(){
+            if (copyBtn) copyBtn.classList.remove('is-copied');
+            if (label) label.textContent = 'Copy';
+          }, 2000);
+        });
       }
     });
   }
+
   var nf = document.getElementById('wne-newsletter-form');
   if (nf) {
     nf.addEventListener('submit', function(e){
@@ -439,16 +560,26 @@ function renderSidebar(posts, categories, tags, heading = "Most read") {
         .join("")}</div>`
     : "";
 
-  const catHtml = categories.length
-    ? `<div class="sidebarbox"><h3>Categories</h3><div class="chip-list">${categories
+  const visibleCats = categories.slice(0, MENU_CONFIG.maxSidebarCategories);
+  const catHtml = visibleCats.length
+    ? `<div class="sidebarbox"><h3>Categories</h3><div class="chip-list">${visibleCats
         .map((c) => `<a href="/category/${escAttr(c.slug)}" class="chip">${escHtml(c.name)}</a>`)
-        .join("")}</div></div>`
+        .join("")}</div>${
+        categories.length > visibleCats.length
+          ? `<a href="/category" class="sidebar-view-all">View all categories (${categories.length}) →</a>`
+          : ""
+      }</div>`
     : "";
 
-  const tagHtml = tags.length
-    ? `<div class="sidebarbox"><h3>Topics</h3><div class="chip-list">${tags
+  const visibleTags = tags.slice(0, MENU_CONFIG.maxSidebarTags);
+  const tagHtml = visibleTags.length
+    ? `<div class="sidebarbox"><h3>Topics</h3><div class="chip-list">${visibleTags
         .map((t) => `<a href="/tag/${escAttr(t.slug)}" class="chip">#${escHtml(t.name)}</a>`)
-        .join("")}</div></div>`
+        .join("")}</div>${
+        tags.length > visibleTags.length
+          ? `<a href="/tag" class="sidebar-view-all">View all topics (${tags.length}) →</a>`
+          : ""
+      }</div>`
     : "";
 
   const newsletterHtml = `<div class="newsletter">
@@ -545,14 +676,29 @@ function renderDocument({ shell, config, meta, activePath, categories, breakingS
     },
   };
 
+  const headerMenu = resolveHeaderMenu(categories);
+  const footerMenu = resolveFooterCategories(categories);
   const navLinks = [
     `<a href="/" class="nav-link${activePath === "/" ? " active" : ""}">Home</a>`,
-    ...categories.map((cat) => {
+    ...headerMenu.primary.map((cat) => {
       const href = `/category/${cat.slug}`;
       const active = activePath === href || activePath.startsWith(`/${cat.slug}/`);
       return `<a href="${escAttr(href)}" class="nav-link${active ? " active" : ""}">${escHtml(cat.name)}</a>`;
     }),
+    headerMenu.hasMore
+      ? `<button type="button" id="wne-more-toggle" class="nav-link nav-more-btn" aria-expanded="false" aria-controls="wne-more-drawer">More ▾</button>`
+      : "",
   ].join("");
+
+  const moreDrawerHtml = headerMenu.hasMore
+    ? `<div id="wne-more-drawer" class="nav-more-drawer" style="display:none"><div class="wrap">${
+        headerMenu.overflow.length
+          ? `<div class="nav-more-grid">${headerMenu.overflow
+              .map((c) => `<a href="/category/${escAttr(c.slug)}" class="nav-more-link">${escHtml(c.name)}</a>`)
+              .join("")}</div>`
+          : ""
+      }<a href="/category" class="nav-more-all">Browse all categories (${categories.length}) →</a></div></div>`
+    : "";
 
   const breakingHtml = breakingStory
     ? `<div class="breaking" role="region" aria-label="Latest update"><div class="wrap"><span class="breaking-label">Latest</span><a href="${escAttr(breakingStory.localPath)}" class="breaking-ticker">${escHtml(breakingStory.title)}</a></div></div>`
@@ -625,6 +771,7 @@ ${allSchemas}
       <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
     </button>
   </div>
+  ${moreDrawerHtml}
   <div id="wne-search-drawer" class="search-drawer" style="display:none">
     <div class="wrap">
       <form class="search-form" action="/search" method="GET" role="search">
@@ -648,7 +795,8 @@ ${breakingHtml}
       <div class="footer-col">
         <h4>Explore</h4>
         <a href="/">Home</a>
-        ${categories.map((c) => `<a href="/category/${escAttr(c.slug)}">${escHtml(c.name)}</a>`).join("")}
+        ${footerMenu.items.map((c) => `<a href="/category/${escAttr(c.slug)}">${escHtml(c.name)}</a>`).join("")}
+        ${footerMenu.hasMore ? `<a href="/category" class="footer-all-link">All categories →</a>` : ""}
         <a href="/search">Search</a>
       </div>
       <div class="footer-col">
@@ -780,10 +928,11 @@ async function handleArticle(env, requestUrl, config, pathname, postId) {
             </div>
           </div>
           <div class="share-bar" aria-label="Share this article">
-            <span class="share-label">Share</span>
-            <a class="share-btn" href="https://twitter.com/intent/tweet?text=${encodedTitle}&url=${encodedUrl}" target="_blank" rel="noopener noreferrer">X</a>
-            <a class="share-btn" href="https://www.linkedin.com/sharing/share-offsite/?url=${encodedUrl}" target="_blank" rel="noopener noreferrer">LinkedIn</a>
-            <a class="share-btn" href="https://wa.me/?text=${encodedTitle}%20${encodedUrl}" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+            <button type="button" id="wne-native-share" class="share-btn share-btn-primary" data-title="${escAttr(post.title)}" data-url="${escAttr(canonical)}" aria-label="Share article">Share</button>
+            <a class="share-btn" href="https://twitter.com/intent/tweet?text=${encodedTitle}&url=${encodedUrl}" target="_blank" rel="noopener noreferrer" aria-label="Share on X">X</a>
+            <a class="share-btn" href="https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}" target="_blank" rel="noopener noreferrer" aria-label="Share on Facebook">Facebook</a>
+            <a class="share-btn" href="https://www.linkedin.com/sharing/share-offsite/?url=${encodedUrl}" target="_blank" rel="noopener noreferrer" aria-label="Share on LinkedIn">LinkedIn</a>
+            <a class="share-btn" href="https://wa.me/?text=${encodedTitle}%20${encodedUrl}" target="_blank" rel="noopener noreferrer" aria-label="Share on WhatsApp">WhatsApp</a>
             <button type="button" id="wne-copy-link" class="share-btn" data-url="${escAttr(canonical)}"><span>Copy</span></button>
           </div>
         </div>
@@ -879,14 +1028,20 @@ async function handleHome(env, requestUrl, config) {
                   .join("")
               : `<div class="sidebarbox" style="margin-bottom:0;height:100%;display:flex;flex-direction:column;justify-content:space-between">
                   <div><h3>Explore WNE24</h3>${categories
+                    .slice(0, MENU_CONFIG.maxHeaderItems)
                     .map(
                       (c, i) =>
                         `<a href="/category/${escAttr(c.slug)}" class="trend"><b>${String(i + 1).padStart(2, "0")}</b><span>${escHtml(c.name)}</span></a>`,
                     )
-                    .join("")}</div>
+                    .join("")}${
+                    categories.length > MENU_CONFIG.maxHeaderItems
+                      ? `<a href="/category" class="sidebar-view-all">View all categories (${categories.length}) →</a>`
+                      : ""
+                  }</div>
                   ${
                     tags.length
                       ? `<div style="margin-top:18px"><div class="kicker" style="margin-bottom:8px">Trending topics</div><div class="chip-list">${tags
+                          .slice(0, 10)
                           .map((t) => `<a href="/tag/${escAttr(t.slug)}" class="chip">#${escHtml(t.name)}</a>`)
                           .join("")}</div></div>`
                       : ""
@@ -905,8 +1060,11 @@ async function handleHome(env, requestUrl, config) {
 
   const desksHtml = categories.length
     ? `<div style="margin-top:40px">
-        <div class="sectionhead"><h2>Explore desks</h2><a href="/search">Search all →</a></div>
+        <div class="sectionhead"><h2>Explore desks</h2><a href="/category">${
+          categories.length > 6 ? `All categories (${categories.length}) →` : "Browse desks →"
+        }</a></div>
         <div class="desk-grid">${categories
+          .slice(0, 6)
           .map((c) => {
             const m = getCategorySeo(c);
             return `<a href="/category/${escAttr(c.slug)}" class="desk-card"><div><span class="kicker">Section</span><h3>${escHtml(c.name)}</h3><p>${escHtml(m.description)}</p></div><span class="desk-card-cta">Read ${escHtml(c.name)} →</span></a>`;
