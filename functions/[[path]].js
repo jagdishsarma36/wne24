@@ -10,7 +10,7 @@ export async function onRequest(context) {
     return context.next();
   }
 
-  // Internally serve the shared article template.
+  // Internally serve the shared article template. test
   const templateUrl = new URL("/post.html", url.origin);
   const templateRequest = new Request(templateUrl.toString(), context.request);
 
