@@ -682,7 +682,7 @@ function renderDocument({ shell, config, meta, activePath, categories, breakingS
     "@context": "https://schema.org",
     "@type": "NewsMediaOrganization",
     name: SITE_NAME,
-    alternateName: [SITE_ALT_NAME, SITE_FULL_NAME],
+    alternateName: [SITE_ALT_NAME, "World News 24x7", SITE_FULL_NAME],
     url: `${config.siteUrl}/`,
     logo: { "@type": "ImageObject", url: config.logoUrl },
     description:
@@ -692,7 +692,7 @@ function renderDocument({ shell, config, meta, activePath, categories, breakingS
     "@context": "https://schema.org",
     "@type": "WebSite",
     name: SITE_NAME,
-    alternateName: [SITE_ALT_NAME, SITE_FULL_NAME],
+    alternateName: [SITE_ALT_NAME, "World News 24x7", SITE_FULL_NAME],
     url: `${config.siteUrl}/`,
     potentialAction: {
       "@type": "SearchAction",
@@ -776,6 +776,12 @@ ${articleMetaTags}
 <link rel="manifest" href="/manifest.webmanifest" />
 ${shell.headLinks}
 ${allSchemas}
+<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-PVXPHKKJ"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+</script>
 </head>
 <body>
 <div class="topline">

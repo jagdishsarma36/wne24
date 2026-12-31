@@ -1,6 +1,6 @@
-:HL["/_next/static/chunks/1y5cb0suzvp8k.css","style"]
+:HL["/_next/static/chunks/1t-_wp_mvazly.css","style"]
 :HL["/assets/wne24-logo.svg","image"]
 :HL["/assets/wne24-logo-dark.svg","image"]
 2:[["children",{"s":"__PAGE__","h":160}]]
 1:[["children",{"s":"/_not-found","h":64,"c":"$Q2"}]]
-0:{"b":"7I8Q5Jf5q9QvP6uWJziE1","t":{"t":{"s":"","h":16,"c":"$Q1"}}}
+0:{"b":"T81trK8dC6DxXu57reQbr","t":{"t":{"s":"","h":16,"c":"$Q1"}}}
