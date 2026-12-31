@@ -90,7 +90,7 @@ const ENTITY_MAP = {
 };
 
 function getConfig(env) {
-  const siteUrl = String(env.NEXT_PUBLIC_SITE_URL || "https://www.wne24.com").replace(/\/+$/, "");
+  const siteUrl = String(env.NEXT_PUBLIC_SITE_URL || "https://wne24.com").replace(/\/+$/, "");
   const cdnBase = String(env.WNE24_CDN_BASE_URL || "https://cdn.wne24.com").replace(/\/+$/, "");
   return {
     siteUrl,

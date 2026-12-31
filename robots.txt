@@ -2,5 +2,5 @@ User-Agent: *
 Allow: /
 Disallow: /search
 
-Host: https://www.wne24.com
-Sitemap: https://www.wne24.com/sitemap.xml
+Host: https://wne24.com
+Sitemap: https://wne24.com/sitemap.xml
