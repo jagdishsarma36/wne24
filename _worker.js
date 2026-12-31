@@ -620,6 +620,29 @@ const INTERACTIVE_SCRIPT = `<script>
       if (m) { m.style.display = 'block'; }
     });
   }
+
+  var timeEls = document.querySelectorAll('time[data-local-time]');
+  if (timeEls.length && typeof Intl !== 'undefined' && Intl.DateTimeFormat) {
+    var fmt = new Intl.DateTimeFormat(undefined, {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
+      timeZoneName: 'short'
+    });
+    for (var i = 0; i < timeEls.length; i++) {
+      var el = timeEls[i];
+      var iso = el.getAttribute('datetime');
+      if (!iso) continue;
+      var d = new Date(iso);
+      if (isNaN(d.getTime())) continue;
+      var prefix = el.getAttribute('data-prefix') || '';
+      var out = prefix + fmt.format(d);
+      el.textContent = el.getAttribute('data-upper') === '1' ? out.toUpperCase() : out;
+    }
+  }
 })();
 </script>`;
 
@@ -635,7 +658,9 @@ function renderSidebar(posts, categories, tags, heading = "Most read", stats = n
 
   const snapshotHtml = stats
     ? `<div class="sidebarbox snapshot-box"><h3>Coverage snapshot</h3><div class="stats-grid"><div class="stat-item"><strong>${stats.totalPosts}</strong><span>Stories</span></div><div class="stat-item"><strong>${categories.length}</strong><span>Desks</span></div><div class="stat-item"><strong>${tags.length}</strong><span>Topics</span></div></div>${
-        stats.updatedAt ? `<div class="meta" style="margin-top:10px">Updated ${escHtml(formatDateTime(stats.updatedAt))}</div>` : ""
+        stats.updatedAt
+          ? `<div class="meta" style="margin-top:10px"><time datetime="${escAttr(stats.updatedAt)}" data-local-time="1" data-prefix="Updated ">Updated ${escHtml(formatDateTime(stats.updatedAt))}</time></div>`
+          : ""
       }</div>`
     : "";
 
@@ -1033,7 +1058,11 @@ async function handleArticle(env, requestUrl, config, pathname, postId) {
             <div class="avatar" aria-hidden="true">${escHtml(authorInitial)}</div>
             <div>
               <strong>${escHtml(authorName)}</strong>
-              <div>${publishedDate ? `Published ${escHtml(publishedDate)}` : ""}${modifiedLabel ? ` · Updated ${escHtml(modifiedLabel)}` : ""} · ${readingMinutes} min read</div>
+              <div>${publishedDate ? `Published ${escHtml(publishedDate)}` : ""}${
+                modifiedLabel
+                  ? ` · <time datetime="${escAttr(post.modified)}" data-local-time="1" data-prefix="Updated ">Updated ${escHtml(modifiedLabel)}</time>`
+                  : ""
+              } · ${readingMinutes} min read</div>
             </div>
           </div>
           <div class="share-bar" aria-label="Share this article">
@@ -1187,7 +1216,9 @@ async function handleHome(env, requestUrl, config) {
 
   const mainHtml = `<div class="wrap">
     <div class="sectionhead"><h2>Top stories</h2><span class="meta">${
-      latestData.updated_at ? `UPDATED ${escHtml(formatDateTime(latestData.updated_at).toUpperCase())}` : "LIVE COVERAGE"
+      latestData.updated_at
+        ? `<time datetime="${escAttr(latestData.updated_at)}" data-local-time="1" data-prefix="Updated " data-upper="1">UPDATED ${escHtml(formatDateTime(latestData.updated_at).toUpperCase())}</time>`
+        : "LIVE COVERAGE"
     }</span></div>
     ${heroSection}
     ${highlightsHtml}
